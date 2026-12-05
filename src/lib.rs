@@ -4,6 +4,7 @@ pub mod api;
 pub mod communication;
 pub mod ids;
 pub mod protocol;
+pub mod sync;
 pub mod values;
 
 pub use ids::*;
