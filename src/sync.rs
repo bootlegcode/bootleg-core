@@ -1,12 +1,14 @@
 //! Experimental file-sync v1 messages, separate from the base agent protocol.
-use crate::SmugglerSessionId;
+use crate::{BuildCommit, SmugglerSessionId};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 pub const SUBPROTOCOL: &str = "bootleg-sync-v1";
+/// Supports complete, build-relative overlays in addition to raw uploads.
+pub const OVERLAY_SUBPROTOCOL: &str = "bootleg-sync-overlay-v1";
 pub const MAX_UPLOAD_BYTES: usize = 12 * 1024;
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Change {
     Put {
@@ -65,12 +67,22 @@ pub struct Upload<'a> {
     pub changes: &'a [Change],
 }
 
+/// Empty changes restore the original build files, including removing previous additions.
+#[derive(Serialize)]
+pub struct OverlayUpload<'a> {
+    pub smuggler_session_id: &'a SmugglerSessionId,
+    pub build_commit: &'a BuildCommit,
+    pub changes: &'a [Change],
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Dispatch {
     Sync {
         sync_id: String,
         smuggler_session_id: SmugglerSessionId,
+        #[serde(default)]
+        build_commit: Option<BuildCommit>,
         changes: Vec<Change>,
     },
 }
